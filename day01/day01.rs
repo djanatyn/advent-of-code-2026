@@ -7,7 +7,7 @@ pub mod part01 {
     use std::collections::HashMap;
 
     pub fn solve(input: &str) -> u64 {
-        let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
+        let mut counts: HashMap<&str, u64> = HashMap::new();
 
         input.lines().for_each(|line| {
             counts.entry(line).and_modify(|c| *c += 1).or_insert(1);
@@ -22,10 +22,10 @@ pub mod part01 {
 }
 
 pub mod part02 {
-    use std::collections::BTreeMap;
+    use std::collections::HashMap;
 
     pub fn solve(input: &str) -> u64 {
-        let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
+        let mut counts: HashMap<&str, u64> = HashMap::new();
 
         input.lines().for_each(|line| {
             counts.entry(line).and_modify(|c| *c += 1).or_insert(1);
