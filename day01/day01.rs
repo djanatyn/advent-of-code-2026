@@ -4,7 +4,7 @@
 anyhow = "1.0"
 ---
 pub mod part01 {
-    use std::collections::BTreeMap;
+    use std::collections::HashMap;
 
     pub fn solve(input: &str) -> u64 {
         let mut counts: BTreeMap<&str, u64> = BTreeMap::new();
