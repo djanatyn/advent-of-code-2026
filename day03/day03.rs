@@ -1,4 +1,4 @@
-#!/usr/bin/env -S cargo +nightly -Zscript
+// #!/usr/bin/env -S cargo +nightly -Zscript
 
 use std::collections::btree_set::BTreeSet;
 
@@ -103,6 +103,35 @@ impl Forest {
     }
 }
 
+// .#... (x, y)
+// ....# (x + W, y + H) W = 3, H = 1
+// .....
+// #.... (x - H, y + W)
+// ...#. (x + H, y + H + W)
+//
+// points.filter(|(cx, cy)| cx >= x).map(|(cx, cy)| let (w, h) = (cx - x, cy - y); /* ... */ )
+//
+// .#XXX (x, y)
+// .XXXX (x + W, y + H) W = 3, H = 1
+// .XXXX
+// #XXXX (x - H, y + W)
+// .XXXX (x + H, y + H + W)
+//
+// // used for finding right corners
+// let horizontally_sorted = forest.iter().collect::<Vec<Tree>>();
+// horizontally_sorted.sorted_by(|tree| tree.coordinate.0);
+//
+// // given a point, find all corner candidates
+// horizontally_sorted.iter().take_while(|(cx, cy)| cx >= x && ((cx, cy) != (x, y))).map(|(cx, cy)| {
+//   let (w, h) = (cx - x, cy - y);
+//
+//   let needed = &[
+//     Tree((x - h) + (y + w) * row_size),
+//     Tree((x + h) + (y + h + w) * row_size),
+//   ];
+//   needed.iter().all(|corner| self.trees.contains(corner)).then_some(1)
+// }).then_some(1)
+
 pub mod part01 {
     use crate::Forest;
 
@@ -201,8 +230,8 @@ mod test {
         }
     }
 
-    // #[test]
-    // fn example_02() {
-    //     todo!()
-    // }
+    #[test]
+    fn example_02() {
+        todo!()
+    }
 }
