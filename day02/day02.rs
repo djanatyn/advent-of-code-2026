@@ -1,4 +1,8 @@
 #!/usr/bin/env -S cargo +nightly -Zscript
+---
+[package]
+edition = "2024"
+---
 
 pub mod part01 {
     use std::cmp::Ordering;
@@ -58,7 +62,7 @@ pub mod part02 {
         let mut count: HashMap<usize, u64> = HashMap::new();
         for char in &chars {
             count
-                .entry(index(&char))
+                .entry(index(char))
                 .and_modify(|c| *c += 1)
                 .or_insert(1);
         }
@@ -103,8 +107,8 @@ pub mod part02 {
 fn main() {
     let input = include_str!("input.txt");
 
-    println!("part 1: {}", part01::solve(&input.trim()));
-    println!("part 2: {}", part02::solve(&input.trim()));
+    println!("part 1: {}", part01::solve(input.trim()));
+    println!("part 2: {}", part02::solve(input.trim()));
 }
 
 #[cfg(test)]
