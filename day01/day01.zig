@@ -3,14 +3,10 @@ const std = @import("std");
 const input = @embedFile("input01.txt");
 const example = @embedFile("example01.txt");
 
-pub fn main() !void {
+pub fn main(init: std.process.Init) !void {
     std.debug.print("howdy!");
 
-    var buffer: [100]u8 = undefined;
-    var fba: std.heap.FixedBufferAllocator = .init(&buffer);
-    const allocator = fba.allocator();
-
-    var map: std.AutoHashMap(u32, u32) = .init(allocator);
+    var map: std.AutoHashMap(u32, u32) = .init(init.fba);
     defer map.deinit();
 
     var lines = std.mem.splitAny(u8, input, "\n");
