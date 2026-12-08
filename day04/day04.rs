@@ -1,46 +1,38 @@
 #!/usr/bin/env -S cargo +nightly -Zscript
 
 pub mod part01 {
-    use std::collections::BinaryHeap;
+    pub fn solve_line(input: &str) -> u64 {
+        (1..=input.len())
+            .find(|length| {
+                let mut instructions: Vec<char> = input.chars().take(*length).collect();
 
-    #[derive(Debug)]
-    pub enum Failure {
-        Fatal,
-        Partial { failed_pos: usize, unmatched: char }
-    }
+                input
+                    .chars()
+                    .enumerate()
+                    .try_fold(&mut instructions, |accum, (pos, next)| {
 
-    #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
-    pub struct Instructions(String);
+                        let instruction_index = pos.rem_euclid(*length);
+                        let printed = accum[instruction_index];
 
-    impl Instructions {
-        fn begin(input: &str) -> Self {
-            Instructions(input.get(0..1).expect("empty input").to_string())
-        }
-
-        fn execute(self, input: &str) -> Result<String, Failure> {
-            todo!()
-        }
+                        match printed {
+                            // replace '?' with occurence
+                            '?' if next != '?' => {
+                                accum[instruction_index] = next;
+                                Some(accum)
+                            }
+                            // matching existing character
+                            _ if next == printed || next == '?' => Some(accum),
+                            // anything else is failure
+                            _ => None,
+                        }
+                    })
+                    .is_some()
+            })
+            .expect("failed to find solution") as u64
     }
 
     pub fn solve(input: &str) -> u64 {
-        let input = "??bg?v??";
-
-        let mut search: BinaryHeap<Instructions> = BinaryHeap::new();
-        let mut solutions = BinaryHeap::new();
-
-        search.push(Instructions::begin(input));
-
-        while let Some(instructions) = search.pop() {
-            match instructions.execute(input) {
-                Ok(solution) => solutions.push(solution),
-                Err(Failure::Fatal) => {},
-                Err(Failure::Partial { failed_pos, unmatched }) => {
-                    todo!("add branches");
-                }
-            }
-        }
-
-        todo!()
+        input.lines().map(|line| solve_line(line)).sum()
     }
 }
 
@@ -77,8 +69,10 @@ mod test {
             .iter()
             .zip(solutions.iter())
             .for_each(|(problem, solution)| {
-                assert_eq!(part01::solve(problem), *solution);
-            })
+                assert_eq!(part01::solve_line(problem), *solution);
+            });
+
+        assert_eq!(part01::solve(&example_lines.join("\n")), 16);
     }
 
     #[test]
