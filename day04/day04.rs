@@ -10,7 +10,6 @@ pub mod part01 {
                     .chars()
                     .enumerate()
                     .try_fold(&mut instructions, |accum, (pos, next)| {
-
                         let instruction_index = pos.rem_euclid(*length);
                         let printed = accum[instruction_index];
 
@@ -37,8 +36,11 @@ pub mod part01 {
 }
 
 pub mod part02 {
+    use crate::part01;
+
     pub fn solve(input: &str) -> u64 {
-        todo!()
+        let barcode = input.to_string().replace("\n", "");
+        part01::solve_line(&barcode)
     }
 }
 
@@ -53,30 +55,38 @@ fn main() {
 mod test {
     use super::{part01, part02};
 
+    const EXAMPLE_LINES: [&str; 6] = [
+        "rgbrgbrgbr",
+        "?rv",
+        "o??v???y",
+        "??bg?v??",
+        "??b?????",
+        "???",
+    ];
+
     #[test]
     fn example_01() {
-        let example_lines = [
-            "rgbrgbrgbr",
-            "?rv",
-            "o??v???y",
-            "??bg?v??",
-            "??b?????",
-            "???",
-        ];
         let solutions = [3, 2, 5, 4, 1, 1];
 
-        example_lines
+        EXAMPLE_LINES
             .iter()
             .zip(solutions.iter())
             .for_each(|(problem, solution)| {
                 assert_eq!(part01::solve_line(problem), *solution);
             });
 
-        assert_eq!(part01::solve(&example_lines.join("\n")), 16);
+        assert_eq!(part01::solve(&EXAMPLE_LINES.join("\n")), 16);
     }
 
     #[test]
     fn example_02() {
-        todo!()
+        let input = [
+            "rro??", "?g", "?g???", "??r?????", "??g?", "??", "yy?v?o", "???v", "b?g??",
+            "?y??v?or", "????r?o", "??", "?????", "?r??v?r",
+        ]
+        .join("")
+        .replace("\n", "");
+
+        assert_eq!(part02::solve(&input), 16);
     }
 }
