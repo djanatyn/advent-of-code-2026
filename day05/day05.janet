@@ -65,6 +65,29 @@
     (= action :divide)
     (fn [value] (/ value (int/u64 (first args))))))
 
+(defn solve-part-one [input]
+  (let [initial-state {:value 0 :pressed 0}
+        max-presses 3
+        instructions (peg/match button-grammar input)]
+
+    (var seen @{0 true})
+    (var search @[initial-state])
+
+    # TODO: replace loop with (while (not (empty? array))))
+    # then pop an entry
+    (loop [{:value value :pressed pressed} :in search]
+      (each operation instructions
+        (let [final-button? (>= max-presses (+ 1 pressed))
+              result ((reify operation) value)]
+          (if (nil? (get result seen))
+            (do
+              (set (seen result) true)
+              (when (not final-button?)
+                (array/push search {:value result :pressed (+ 1 pressed)})))))))
+
+    (print (string/format "%m" (keys seen)))
+    (sum (keys seen))))
+
 (defn tests []
   (test/start-suite 0)
   (let [example "[9] [*9] [/2] [1->9] [oct] [bksp]"
@@ -83,11 +106,18 @@
                {:instr "[/2]" :microwave 24 :expected 12}
                {:instr "[1->9]" :microwave 16 :expected 20}
                {:instr "[bksp]" :microwave 16 :expected 1}]]
-    (loop [{:instr instr :microwave microwave :expected expected} :in tests]
+    (each {:instr instr
+           :microwave microwave
+           :expected expected} tests
       (let [button (first (peg/match button-grammar instr))]
         (= ((reify button) microwave) (int/u64 expected)))))
 
+  (test/assert
+    (= (solve-part-one "[9] [*9] [/2] [1->9] [oct] [bksp]") 4268))
+
   (test/end-suite))
 
+
 (defn main [args]
-  (tests))
+  (tests)
+  (print (solve-part-one "[0->9] [oct] [1->9] [*6] [7] [bksp] [5] [*9] [/2]")))
