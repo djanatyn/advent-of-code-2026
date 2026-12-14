@@ -78,13 +78,32 @@
         (each operation instructions
           (let [final-button? (<= max-presses (+ 1 pressed))
                 result ((reify operation) value)
-                new-value? (nil? (get result seen))]
-
+                new-value? (nil? (get seen result))]
             (when new-value?
               (set (seen result) true)
               (when (not final-button?)
                 (array/push search {:value result
                                     :pressed (+ 1 pressed)})))))))
+
+    (sum (keys seen))))
+
+(defn solve-part-two [input]
+  (let [initial-state (int/u64 0)
+        instructions (peg/match button-grammar input)]
+
+    (var seen @{(int/u64 0) true})
+    (var search @[initial-state])
+
+    (while (not (empty? search))
+      (let [value (array/pop search)]
+        (each operation instructions
+          (let [result ((reify operation) value)
+                new-value? (nil? (get seen result))
+                overflowing? (> result (int/u64 9999))
+                continue? (and new-value? (not overflowing?))]
+            (when continue?
+              (set (seen result) true)
+              (array/push search result))))))
 
     (sum (keys seen))))
 
@@ -113,13 +132,26 @@
       (let [button (first (peg/match button-grammar instr))]
         (= ((reify button) microwave) (int/u64 expected)))))
 
-  (test/assert
-    (= (solve-part-one "[9] [*9] [/2] [1->9] [oct] [bksp]") (int/u64 4268)))
+  (let [example "[9] [*9] [/2] [1->9] [oct] [bksp]"
+        part-one-expected (int/u64 4268)
+        part-one-solution (solve-part-one example)
+        part-two-expected (int/u64 35332647)
+        part-two-solution (solve-part-two example)]
+    (test/assert
+      (= part-one-expected part-one-solution)
+      (string/format "expected %v, got %v" part-one-expected part-one-solution))
+    (test/assert
+      (= part-two-expected part-two-solution)
+      (string/format "expected %v, got %v" part-two-expected part-two-solution)))
 
   (test/end-suite))
 
 
 (defn main [args]
   (tests)
-  (print (string/format "part one: %d"
-                        (solve-part-one "[0->9] [oct] [1->9] [*6] [7] [bksp] [5] [*9] [/2]"))))
+  (def input "[0->9] [oct] [1->9] [*6] [7] [bksp] [5] [*9] [/2]")
+  (def answers
+    @{:part-one (solve-part-one input)
+      :part-two (solve-part-two input)})
+  (print (string/format "part one: %d" (get answers :part-one)))
+  (print (string/format "part two: %d" (get answers :part-two))))
