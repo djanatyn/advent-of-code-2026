@@ -42,7 +42,7 @@
       (let [@[patt subst] args]
         (->> value
              (string/format "%d")
-             (string/replace patt subst)
+             (string/replace-all patt subst)
              (int/u64))))
 
     (= action :append)
@@ -66,26 +66,26 @@
     (fn [value] (/ value (int/u64 (first args))))))
 
 (defn solve-part-one [input]
-  (let [initial-state {:value 0 :pressed 0}
+  (let [initial-state {:value (int/u64 0) :pressed 0}
         max-presses 3
         instructions (peg/match button-grammar input)]
 
-    (var seen @{0 true})
+    (var seen @{(int/u64 0) true})
     (var search @[initial-state])
 
-    # TODO: replace loop with (while (not (empty? array))))
-    # then pop an entry
-    (loop [{:value value :pressed pressed} :in search]
-      (each operation instructions
-        (let [final-button? (>= max-presses (+ 1 pressed))
-              result ((reify operation) value)]
-          (if (nil? (get result seen))
-            (do
+    (while (not (empty? search))
+      (let [{:value value :pressed pressed} (array/pop search)]
+        (each operation instructions
+          (let [final-button? (<= max-presses (+ 1 pressed))
+                result ((reify operation) value)
+                new-value? (nil? (get result seen))]
+
+            (when new-value?
               (set (seen result) true)
               (when (not final-button?)
-                (array/push search {:value result :pressed (+ 1 pressed)})))))))
+                (array/push search {:value result
+                                    :pressed (+ 1 pressed)})))))))
 
-    (print (string/format "%m" (keys seen)))
     (sum (keys seen))))
 
 (defn tests []
@@ -104,7 +104,8 @@
   (let [tests [{:instr "[9]" :microwave 1 :expected 19}
                {:instr "[*9]" :microwave 1 :expected 9}
                {:instr "[/2]" :microwave 24 :expected 12}
-               {:instr "[1->9]" :microwave 16 :expected 20}
+               {:instr "[oct]" :microwave 16 :expected 20}
+               {:instr "[1->9]" :microwave 16 :expected 96}
                {:instr "[bksp]" :microwave 16 :expected 1}]]
     (each {:instr instr
            :microwave microwave
@@ -113,11 +114,12 @@
         (= ((reify button) microwave) (int/u64 expected)))))
 
   (test/assert
-    (= (solve-part-one "[9] [*9] [/2] [1->9] [oct] [bksp]") 4268))
+    (= (solve-part-one "[9] [*9] [/2] [1->9] [oct] [bksp]") (int/u64 4268)))
 
   (test/end-suite))
 
 
 (defn main [args]
   (tests)
-  (print (solve-part-one "[0->9] [oct] [1->9] [*6] [7] [bksp] [5] [*9] [/2]")))
+  (print "part one: %d"
+    (solve-part-one "[0->9] [oct] [1->9] [*6] [7] [bksp] [5] [*9] [/2]")))
