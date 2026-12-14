@@ -75,39 +75,17 @@
                    {:action :oct :args @[]}
                    {:action :bksp :args @[]}]
         parsed (peg/match button-grammar example)]
-    (print (string/format "%j" parsed))
     (test/assert
       (deep= parsed expected)))
 
-  (let [instruction "[9]"
-        microwave 1
-        [button] (peg/match button-grammar instruction)]
-    (test/assert (= ((reify button) microwave) (int/u64 19))))
-
-  (let [instruction "[*9]"
-        microwave 1
-        [button] (peg/match button-grammar instruction)]
-    (test/assert (= ((reify button) microwave) (int/u64 9))))
-
-  (let [instruction "[/2]"
-        microwave 24
-        [button] (peg/match button-grammar instruction)]
-    (test/assert (= ((reify button) microwave) (int/u64 12))))
-
-  (let [instruction "[1->9]"
-        microwave 19
-        [button] (peg/match button-grammar instruction)]
-    (test/assert (= ((reify button) microwave) (int/u64 99))))
-
-  (let [instruction "[oct]"
-        microwave 16
-        [button] (peg/match button-grammar instruction)]
-    (test/assert (= ((reify button) microwave) (int/u64 20))))
-
-  (let [instruction "[bksp]"
-        microwave 16
-        [button] (peg/match button-grammar instruction)]
-    (test/assert (= ((reify button) microwave) (int/u64 1))))
+  (let [tests [{:instr "[9]" :microwave 1 :expected 19}
+               {:instr "[*9]" :microwave 1 :expected 9}
+               {:instr "[/2]" :microwave 24 :expected 12}
+               {:instr "[1->9]" :microwave 16 :expected 20}
+               {:instr "[bksp]" :microwave 16 :expected 1}]]
+    (loop [{:instr instr :microwave microwave :expected expected} :in tests]
+      (let [button (first (peg/match button-grammar instr))]
+        (= ((reify button) microwave) (int/u64 expected)))))
 
   (test/end-suite))
 
