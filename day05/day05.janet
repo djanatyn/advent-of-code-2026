@@ -121,5 +121,5 @@
 
 (defn main [args]
   (tests)
-  (print "part one: %d"
-    (solve-part-one "[0->9] [oct] [1->9] [*6] [7] [bksp] [5] [*9] [/2]")))
+  (print (string/format "part one: %d"
+                        (solve-part-one "[0->9] [oct] [1->9] [*6] [7] [bksp] [5] [*9] [/2]"))))
