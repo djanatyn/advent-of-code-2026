@@ -1,7 +1,7 @@
 const std = @import("std");
 
-const input = @embedFile("input.txt");
-const example =
+const aocInput = @embedFile("input.txt");
+const aocExample =
     \\7-8
     \\6-9,8
     \\1-4,6
@@ -11,21 +11,25 @@ const example =
     \\8-3
 ;
 
-const MAX_NODES: usize = 2048;
+const AocError = error{
+    TooManyEdges,
+};
 
 const Node = struct {
+    pub const MAX_EDGES: usize = 4;
+
     /// known edges to other nodes (corners have 2 edges)
     /// pointers to nodes[0] are empty edges
-    edges: [4]usize = .{ 0, 0, 0, 0 },
+    edges: [MAX_EDGES]usize = @splat(0),
 
-    pub fn add_edge(self: *Node, destination: usize) void {
+    pub fn add_edge(self: *Node, destination: usize) AocError!void {
         for (&self.edges) |*edge| {
             if (edge.* == 0) {
                 edge.* = destination;
                 return;
             }
         }
-        // TODO: error
+        return AocError.TooManyEdges;
     }
 
     pub fn defined_edges(self: Node) usize {
@@ -42,12 +46,27 @@ const Node = struct {
 };
 
 const Nodes = struct {
+    pub const MAX_NODES: usize = 2048;
+
     /// nodes indexed by value, nodes[0] left blank
     /// nodes[idx].edges
     ///
     /// when adding an edge, update *both* nodes
     /// (e.g. 1-2 updates nodes[1] and nodes[2])
     nodes: [MAX_NODES]Node = [_]Node{.{}} ** MAX_NODES,
+
+    pub fn parse(input: []const u8) !Nodes {
+        var nodes: Nodes = .{};
+
+        var lines = std.mem.splitAny(u8, input, "\n");
+        while (lines.next()) |line| {
+            const trimmed = std.mem.trim(u8, line, "\n");
+            if (trimmed.len == 0) continue;
+            try nodes.process_line(line);
+        }
+
+        return nodes;
+    }
 
     pub fn process_line(self: *Nodes, line: []const u8) !void {
         const dash: usize = std.mem.findPosLinear(u8, line, 0, "-").?;
@@ -61,8 +80,8 @@ const Nodes = struct {
         var b = try std.fmt.parseInt(usize, end, 10);
 
         // add initial edges
-        self.nodes[a].add_edge(b);
-        self.nodes[b].add_edge(a);
+        try self.nodes[a].add_edge(b);
+        try self.nodes[b].add_edge(a);
 
         // add any remaining edges after comma
         if (comma != null) {
@@ -72,28 +91,61 @@ const Nodes = struct {
                 end = if (next != null) line[comma.? + 1 .. next.?] else line[comma.? + 1 ..];
 
                 b = try std.fmt.parseInt(usize, end, 10);
-                self.nodes[a].add_edge(b);
-                self.nodes[b].add_edge(a);
+                try self.nodes[a].add_edge(b);
+                try self.nodes[b].add_edge(a);
 
                 comma = next;
             }
         }
     }
+
+    pub fn find_corners(self: Nodes) ![4]usize {
+        var corners: [4]usize = @splat(0);
+        var found: usize = 0;
+
+        for (self.nodes, 0..) |node, idx| {
+            if (node.defined_edges() == 2) {
+                corners[found] = idx;
+                found += 1;
+            }
+        }
+        return corners;
+    }
+
+    pub fn find_corner(self: Nodes) ?usize {
+        for (self.nodes, 0..) |node, idx| {
+            if (node.defined_edges() == 2) {
+                return idx;
+            }
+        }
+        return null;
+    }
 };
 
+pub fn solvePartOne(input: []const u8) u64 {
+    const nodes = try Nodes.parse(input);
+    var corner: ?usize = nodes.find_corner();
+
+    var seen: [Nodes.MAX_NODES]usize = @splat(0);
+    var diagonal: [Nodes.MAX_NODES]usize = @splat(0);
+
+    while (corner != null) {
+        const a, const b, _, _ = nodes.nodes[corner.?].edges;
+        std.debug.print("{any}, {any}", .{ a, b });
+    }
+
+    return undefined; // TODO
+}
+
 pub fn main() !void {
-    std.debug.print("howdy!");
+    const nodes = try Nodes.parse(aocInput);
+
+    std.debug.print("{any}\n", .{nodes.nodes});
+    std.debug.print("{any}\n", .{nodes.find_corners()});
 }
 
 test "parsing" {
-    var nodes: Nodes = .{};
-
-    var lines = std.mem.splitAny(u8, example, "\n");
-    while (lines.next()) |line| {
-        const trimmed = std.mem.trim(u8, line, "\n");
-        if (trimmed.len == 0) continue;
-        try nodes.process_line(line);
-    }
+    const nodes = try Nodes.parse(aocExample);
 
     try std.testing.expectEqual(
         Node{ .edges = .{ 8, 5, 0, 0 } },
