@@ -46,36 +46,37 @@ const Nodes = struct {
     /// nodes[idx].edges
     ///
     /// when adding an edge, update *both* nodes
-    /// (e.g. 1->2 updates nodes[1] and nodes[2])
+    /// (e.g. 1-2 updates nodes[1] and nodes[2])
     nodes: [MAX_NODES]Node = [_]Node{.{}} ** MAX_NODES,
 
     pub fn process_line(self: *Nodes, line: []const u8) !void {
         const dash: usize = std.mem.findPosLinear(u8, line, 0, "-").?;
         var comma: ?usize = std.mem.findPosLinear(u8, line, dash, ",");
 
+        // find initial edge before optional comma
         const start: []const u8 = line[0..dash];
         const a = try std.fmt.parseInt(usize, start, 10);
 
-        if (comma != null) {
-            var end: []const u8 = line[dash + 1 .. comma.?];
-            var b = try std.fmt.parseInt(usize, end, 10);
+        var end: []const u8 = line[dash + 1 .. (comma orelse line.len)];
+        var b = try std.fmt.parseInt(usize, end, 10);
 
+        // add initial edges
+        self.nodes[a].add_edge(b);
+        self.nodes[b].add_edge(a);
+
+        // add any remaining edges after comma
+        if (comma != null) {
             while (comma != null) {
-                const next: ?usize = std.mem.findPosLinear(u8, line, comma.?, ",");
+                const next: ?usize = std.mem.findPosLinear(u8, line, comma.? + 1, ",");
+
                 end = if (next != null) line[comma.? + 1 .. next.?] else line[comma.? + 1 ..];
 
                 b = try std.fmt.parseInt(usize, end, 10);
                 self.nodes[a].add_edge(b);
                 self.nodes[b].add_edge(a);
 
-                if (next != null) comma = next.?;
+                comma = next;
             }
-        } else {
-            const end: []const u8 = line[dash + 1 ..];
-            const b = try std.fmt.parseInt(usize, end, 10);
-
-            self.nodes[a].add_edge(b);
-            self.nodes[b].add_edge(a);
         }
     }
 };
@@ -86,11 +87,17 @@ pub fn main() !void {
 
 test "parsing" {
     var nodes: Nodes = .{};
-    try nodes.process_line("12-3");
+
+    var lines = std.mem.splitAny(u8, example, "\n");
+    while (lines.next()) |line| {
+        const trimmed = std.mem.trim(u8, line, "\n");
+        if (trimmed.len == 0) continue;
+        try nodes.process_line(line);
+    }
 
     try std.testing.expectEqual(
-        Node{ .edges = .{ 3, 0, 0, 0 } },
-        nodes.nodes[12],
+        Node{ .edges = .{ 8, 5, 0, 0 } },
+        nodes.nodes[7],
     );
 }
 
