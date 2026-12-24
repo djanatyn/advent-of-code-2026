@@ -1,0 +1,13 @@
+description = { coordinate_description | between_description | offset_description }
+
+coordinate_description = { variable ~ " is at " ~ coordinate }
+offset_description = { variable ~ " is " ~ offset ~ " from " ~ variable }
+between_description = { variable ~ " is between " ~ variable ~ " and " ~ variable }
+
+variable = { ('A'..'Z')+ | shovel }
+coordinate = { ASCII_DIGIT+ ~ "," ~ ASCII_DIGIT+ }
+offset = { ("+" | "-") ~ ASCII_DIGIT+ ~ "," ~ ("+" | "-") ~ ASCII_DIGIT+ }
+
+shovel = { "SHOVEL" }
+
+file = { (description ~ "\n"?)+ ~ EOI }
