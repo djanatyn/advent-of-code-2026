@@ -28,16 +28,11 @@ impl Offset {
         let (offset_x, offset_y) = self.0;
         let (start_x, start_y) = start.0;
 
-        Coordinate((
-            start_x + offset_x,
-            start_y + offset_y,
-        ))
+        Coordinate((start_x + offset_x, start_y + offset_y))
     }
 }
 
-
-
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum Relation {
     AtCoordinate {
         location: Location,
@@ -56,67 +51,160 @@ pub enum Relation {
 }
 
 impl Relation {
-    pub fn mentions(&self, search: &Location) -> bool {
+    pub fn terms(&self) -> Vec<Location> {
         match self {
-            Relation::AtCoordinate { location, .. } => location == search,
-            Relation::Offset { start, dest, .. } => start == search || dest == search,
-            Relation::Between { location, start, end } => location == search || start == search || end == search,
+            Relation::AtCoordinate { location, .. } => vec![location.clone()],
+            Relation::Offset { start, dest, .. } => vec![start.clone(), dest.clone()],
+            Relation::Between {
+                location,
+                start,
+                end,
+            } => vec![location.clone(), start.clone(), end.clone()],
         }
+    }
+
+    pub fn mentions(&self, search: &Location) -> bool {
+        self.terms().contains(search)
     }
 }
 
+#[derive(Debug)]
 pub enum RelationStatus {
     Resolved,
     Unresolved { unknown_locations: Vec<Location> },
 }
 
 #[derive(Debug)]
-pub struct KnownLocations(HashMap<Location, Coordinate>);
+pub struct RelationIndex(usize);
 
-impl KnownLocations {
-    pub fn add_known_coordinate(&mut self, location: &Location, coordinate: &Coordinate) -> bool {
-        self.0.insert(location.clone(), *coordinate).is_none()
+#[derive(Debug)]
+pub struct KnowledgeBase {
+    relations: Vec<Relation>,
+    relation_index: HashMap<Location, Vec<RelationIndex>>,
+    known_locations: HashMap<Location, Coordinate>,
+}
+
+impl KnowledgeBase {
+    pub fn parse(input: &str) -> Self {
+        let file = AocParser::parse(Rule::file, input)
+            .expect("failed to parse")
+            .next()
+            .expect("failed to retrieve file");
+        for description in file.into_inner() {
+            dbg!(description);
+        }
+        todo!()
+    }
+    
+    pub fn add_relation(&mut self, relation: Relation) {
+        let terms = relation.terms();
+        let index = self.relations.len();
+        self.relations.push(relation);
+
+        terms.iter().for_each(|t| {
+            self.relation_index
+                .entry(t.clone())
+                .and_modify(|v| v.push(RelationIndex(index)))
+                .or_insert(vec![RelationIndex(index)]);
+        });
     }
 
-    pub fn process_query(&mut self, relation: &Relation) -> RelationStatus {
+    pub fn search(&self, term: &Location) -> Option<&Vec<RelationIndex>> {
+        self.relation_index.get(term)
+    }
+
+    pub fn add_known_coordinate(&mut self, location: &Location, coordinate: &Coordinate) -> bool {
+        self.known_locations
+            .insert(location.clone(), *coordinate)
+            .is_none()
+    }
+
+    pub fn resolve_relation(&mut self, index: RelationIndex) -> RelationStatus {
+        let relation = self.relations[index.0].clone();
         match relation {
-            Relation::AtCoordinate { location, coordinate } => {
-                self.add_known_coordinate(location, coordinate);
+            Relation::AtCoordinate {
+                location,
+                coordinate,
+            } => {
+                self.add_known_coordinate(&location, &coordinate);
                 RelationStatus::Resolved
-            },
-            Relation::Offset { start, offset, dest } => {
-                if let Some(start_coordinate) = self.0.get(start) {
-                    if self.0.get(dest).is_none() {
-                        self.add_known_coordinate(dest, &offset.apply(start_coordinate));
+            }
+            Relation::Offset {
+                start,
+                offset,
+                dest,
+            } => {
+                if let Some(start_coordinate) = self.known_locations.get(&start) {
+                    if self.known_locations.get(&dest).is_none() {
+                        self.add_known_coordinate(&dest, &offset.apply(start_coordinate));
                     }
                     RelationStatus::Resolved
-                } else if let Some(dest_coordinate) = self.0.get(dest) {
-                    if self.0.get(start).is_none() {
-                        self.add_known_coordinate(dest, &offset.apply(dest_coordinate));
+                } else if let Some(dest_coordinate) = self.known_locations.get(&dest) {
+                    if self.known_locations.get(&start).is_none() {
+                        self.add_known_coordinate(&dest, &offset.apply(dest_coordinate));
                     }
                     RelationStatus::Resolved
                 } else {
                     RelationStatus::Unresolved {
-                        unknown_locations: vec![start.clone(), dest.clone()]
+                        unknown_locations: vec![start.clone(), dest.clone()],
                     }
                 }
             }
-            Relation::Between { location, start, end } => {
-                if let Some(start_coordinate) = self.0.get(start) {
-                    // if location is known, we can calculate end
-                    // if end is known, we can calculate location
-                } else if let Some(end_coordinate) = self.0.get(end) {
-                    // if location is known, we can calculate start
-                    // if start is known, we can calculate location
-                } else {
-                    // if location is known, we need start + end
-                    // if location is unknown, we need all 3
-                }
+            Relation::Between {
+                location,
+                start,
+                end,
+            } => {
+                let coordinates = [
+                    self.known_locations.get(&location),
+                    self.known_locations.get(&start),
+                    self.known_locations.get(&end),
+                ];
 
-                todo!()
-            },
+                match coordinates {
+                    [
+                        Some(location_coordinate),
+                        Some(start_coordinate),
+                        Some(end_coordinate),
+                    ] => RelationStatus::Resolved,
+                    [Some(location_coordinate), Some(start_coordinate), None] => {
+                        let end_coordinate = todo!();
+                        self.add_known_coordinate(&end, end_coordinate);
+                        RelationStatus::Resolved
+                    }
+                    [Some(location_coordinate), None, Some(end_coordinate)] => {
+                        let start_coordinate = todo!();
+                        self.add_known_coordinate(&start, start_coordinate);
+                        RelationStatus::Resolved
+                    }
+                    [Some(location_coordinate), None, None] => RelationStatus::Unresolved {
+                        unknown_locations: todo!(),
+                    },
+                    [None, Some(start_coordinate), Some(end_coordinate)] => {
+                        RelationStatus::Unresolved {
+                            unknown_locations: todo!(),
+                        }
+                    }
+                    [None, Some(start_coordinate), None] => RelationStatus::Unresolved {
+                        unknown_locations: todo!(),
+                    },
+                    [None, None, Some(end_coordinate)] => RelationStatus::Unresolved {
+                        unknown_locations: todo!(),
+                    },
+                    [None, None, None] => RelationStatus::Unresolved {
+                        unknown_locations: todo!(),
+                    },
+                }
+            }
         }
     }
+}
+
+#[derive(Debug)]
+pub struct Search {
+    pub kb: KnowledgeBase,
+    pub goal: RelationIndex,
+    pub search_space: Vec<RelationIndex>,
 }
 
 pub mod part01 {
@@ -143,14 +231,14 @@ fn main() {
 #[cfg(test)]
 mod test {
     use super::{AocParser, part01, part02};
-    use crate::Rule;
+    use crate::{KnowledgeBase, Rule};
     use pest::Parser;
 
     #[test]
 
     fn parsing() {
         let input = include_str!("example.txt");
-        dbg!(AocParser::parse(Rule::file, input));
+        dbg!(KnowledgeBase::parse(input));
     }
 
     #[test]
